@@ -27,4 +27,85 @@ library(shiny)
 
 ```
 
+## Light Data Cleaning
 
+```{r}
+SONA_1[SONA_1 == -99] <- NA #changes all -99 values in dataset to NA (Missing)
+#start by subsetting data to variables for EFA
+psych::describe(SONA_1[c(17:26)])
+#need to reverse coding directions so 1 = very unafraid, 5 = very afraid
+ftable(SONA_1$FEARLE_1)
+SONA_1$FEARLE_1R<-car::recode(SONA_1$FEARLE_1,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+ftable(SONA_1$FEARLE_1R)
+SONA_1$FEARLE_2R<-car::recode(SONA_1$FEARLE_2,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_3R<-car::recode(SONA_1$FEARLE_3,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_4R<-car::recode(SONA_1$FEARLE_4,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_5R<-car::recode(SONA_1$FEARLE_5,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_6R<-car::recode(SONA_1$FEARLE_6,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_7R<-car::recode(SONA_1$FEARLE_7,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_8R<-car::recode(SONA_1$FEARLE_8,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_9R<-car::recode(SONA_1$FEARLE_9,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$FEARLE_10R<-car::recode(SONA_1$FEARLE_10,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+
+psych::describe(SONA_1[c(263:272)])
+SONAFEAR<-na.omit(SONA_1[c(263:272)])
+SONAFEAR[,c(1:10)]<-lapply(SONAFEAR[,c(1:10)],as.numeric)
+head(SONA_1$FEARLE_1R)
+head(SONAFEAR)#view first few rows to ensure you have the correct vars
+describe(SONAFEAR)
+#Determine # of factors with parallel analysis and Scree plot
+fa.parallel(SONAFEAR,fm="ml",n.iter=1000,fa="fa")
+
+#using psych package
+fa2<-fa(SONAFEAR,1,rotate="varimax")
+fa2
+fa2$loadings
+
+#build factor scores or scale
+factor_scores<-psych::factor.scores(SONAFEAR,fa2)
+print(factor_scores$scores)
+print(factor_scores$weights)
+#merge factor scores back into original data (note issues b/c scores n and SONA n don't match)
+library(dplyr)
+SONA_1FS<-bind_cols(SONA_1[!(is.na(SONA_1$FEARLE_1)),],data.frame(factor_scores$scores))
+
+SONA_1$FEARLE<-(SONA_1$FEARLE_1R+SONA_1$FEARLE_2R+SONA_1$FEARLE_3R+
+                  SONA_1$FEARLE_4R+SONA_1$FEARLE_5R+SONA_1$FEARLE_6R+
+                  SONA_1$FEARLE_7R+SONA_1$FEARLE_8R+SONA_1$FEARLE_9R+
+                  SONA_1$FEARLE_10R)/10
+
+#cronbach's alpha
+library(psych)
+psych::alpha(SONAFEAR)
+
+```
+
+
+##Descriptives
+
+```{r}
+table1<-
+  SONA_1|>
+  tbl_summary(include=c(FEARLE_1R,FEARLE_2R,FEARLE_3R,FEARLE_4R,FEARLE_5R,
+                        FEARLE_6R,FEARLE_7R,FEARLE_8R,FEARLE_9R,FEARLE_10R))
+table1
+
+
+library(gtsummary)
+library(tidyr)
+
+SONA_1 %>%
+  select(id, FEARLE_1R,FEARLE_2R,FEARLE_3R,FEARLE_4R,FEARLE_5R,
+         FEARLE_6R,FEARLE_7R,FEARLE_8R,FEARLE_9R,FEARLE_10R) %>%
+  pivot_longer(-id, names_to = "Item", values_to = "Response") %>%
+  tbl_summary(
+    by = Response,
+    include = Item,
+    percent = "row", # Calculates percentages across each question
+    missing = "no"
+  ) %>%
+  add_overall(last = TRUE, col_label = "**Total N**") %>%
+  modify_header(label ~ "**Survey Item**") %>%
+  bold_labels()
+
+```
