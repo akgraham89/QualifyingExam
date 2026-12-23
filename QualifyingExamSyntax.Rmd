@@ -62,13 +62,6 @@ fa2
 fa2$loadings
 
 #build factor scores or scale
-factor_scores<-psych::factor.scores(SONAFEAR,fa2)
-print(factor_scores$scores)
-print(factor_scores$weights)
-#merge factor scores back into original data (note issues b/c scores n and SONA n don't match)
-library(dplyr)
-SONA_1FS<-bind_cols(SONA_1[!(is.na(SONA_1$FEARLE_1)),],data.frame(factor_scores$scores))
-
 SONA_1$FEARLE<-(SONA_1$FEARLE_1R+SONA_1$FEARLE_2R+SONA_1$FEARLE_3R+
                   SONA_1$FEARLE_4R+SONA_1$FEARLE_5R+SONA_1$FEARLE_6R+
                   SONA_1$FEARLE_7R+SONA_1$FEARLE_8R+SONA_1$FEARLE_9R+
@@ -78,34 +71,278 @@ SONA_1$FEARLE<-(SONA_1$FEARLE_1R+SONA_1$FEARLE_2R+SONA_1$FEARLE_3R+
 library(psych)
 psych::alpha(SONAFEAR)
 
+
+
+#other IVs
+#Experiences w LE (EXPLE_1, EXPLE_2, EXPLE_3)
+psych::describe(SONA_1[c(93:95)])
+SONALEEXP<-na.omit(SONA_1[c(93:95)])
+SONALEEXP[,c(1:3)]<-lapply(SONALEEXP[,c(1:3)],as.numeric)
+fa3<-fa(SONALEEXP,1,rotate="varimax")
+fa3$loadings
+psych::alpha(SONALEEXP)
+SONA_1$LEEXP<-(SONA_1$EXPLE_1+SONA_1$EXPLE_2+ SONA_1$EXPLE_3)/3
+
+
+#LSC (LSC_1, LSC_2, LSC_3, LSC_4, LSC_5, LSC_6)
+SONA_1$LSC_1R<-car::recode(SONA_1$LSC_1,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$LSC_2R<-car::recode(SONA_1$LSC_2,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$LSC_3R<-car::recode(SONA_1$LSC_3,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$LSC_4R<-car::recode(SONA_1$LSC_4,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$LSC_5R<-car::recode(SONA_1$LSC_5,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$LSC_6R<-car::recode(SONA_1$LSC_6,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+psych::describe(SONA_1[c(275:280)])
+SONALSC<-na.omit(SONA_1[c(275:280)])
+SONALSC[,c(1:6)]<-lapply(SONALSC[,c(1:6)],as.numeric)
+fa4<-fa(SONALSC,1,rotate="varimax")
+fa4$loadings
+psych::alpha(SONALSC)
+SONA_1$LSC<-(SONA_1$LSC_1R+SONA_1$LSC_2R+ SONA_1$LSC_3R+
+             SONA_1$LSC_4R+SONA_1$LSC_5R+ SONA_1$LSC_6R)/6
+
+#RR (RR_1, RR_2, RR_3, RR_4, RR_5)
+#reverse: 1, 4, 5
+SONA_1$RR_1R<-car::recode(SONA_1$RR_1,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$RR_4R<-car::recode(SONA_1$RR_4,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+SONA_1$RR_5R<-car::recode(SONA_1$RR_5,"1=5;2=4;3=3;4=2;5=1;-99=NA")
+psych::describe(SONA_1[c(282,168,169,283,284)])
+SONARR<-na.omit(SONA_1[c(282,168,169,283,284)])
+SONARR[,c(1:5)]<-lapply(SONARR[,c(1:5)],as.numeric)
+fa5<-fa(SONARR,1,rotate="varimax")
+fa5$loadings
+psych::alpha(SONARR)
+SONA_1$RR<-(SONA_1$RR_1R+SONA_1$RR_2+ SONA_1$RR_3+
+             SONA_1$RR_4R+SONA_1$RR_5R)/5
+
+#Age (YEAR)
+library(lubridate)
+SONA_1$AGE<-(ifelse(SONA_1$StartDate < ymd_hms("2025-06-01 11:00:00"),
+  (2025-SONA_1$YEAR),2026-SONA_1$YEAR))
+psych::describe(SONA_1$AGE)
+  
+#race (RACE)
+ftable(SONA_1$RACE)
+SONA_1$NONWHITE<-car::recode(SONA_1$RACE,"1=0;-99=NA;else=1")
+ftable(SONA_1$NONWHITE)
+
+#sex (SEX)
+ftable(SONA_1$SEX)
+SONA_1$FEMALE<-car::recode(SONA_1$SEX,"1=0;2=1;-99=NA")
+ftable(SONA_1$FEMALE)
+
+#income
+ftable(SONA_1$INCOME)
+
+#LE family (LEVET_3)
+ftable(SONA_1$LEVET_3)
+SONA_1$LEVET_3R<-car::recode(SONA_1$LEVET_3,"1=1;2=0;-99=NA")
+ftable(SONA_1$LEVET_3R)
+
 ```
 
 
 ##Descriptives
 
 ```{r}
+#dv
 table1<-
   SONA_1|>
   tbl_summary(include=c(FEARLE_1R,FEARLE_2R,FEARLE_3R,FEARLE_4R,FEARLE_5R,
                         FEARLE_6R,FEARLE_7R,FEARLE_8R,FEARLE_9R,FEARLE_10R))
-table1
-
-
 library(gtsummary)
 library(tidyr)
 
-SONA_1 %>%
-  select(id, FEARLE_1R,FEARLE_2R,FEARLE_3R,FEARLE_4R,FEARLE_5R,
+FEARITEMS<-SONAFEAR %>%
+  select(FEARLE_1R,FEARLE_2R,FEARLE_3R,FEARLE_4R,FEARLE_5R,
          FEARLE_6R,FEARLE_7R,FEARLE_8R,FEARLE_9R,FEARLE_10R) %>%
-  pivot_longer(-id, names_to = "Item", values_to = "Response") %>%
+  pivot_longer(names_to = "Item", values_to = "Response", cols = starts_with("FEARLE_")) %>%
+mutate(Item = recode(Item,
+      "FEARLE_1R" = "Stop you",
+      "FEARLE_2R" = "Search you",
+      "FEARLE_3R"= "Yell at you",
+      "FEARLE_4R" = "Handcuff you",
+      "FEARLE_5R" = "Punch or kick you",
+      "FEARLE_6R" = "Pin you to the ground",
+      "FEARLE_7R" = "Pepper spray you",
+      "FEARLE_8R" = "Use a taser on you",
+      "FEARLE_9R" = "Shoot at you with a gun",
+      "FEARLE_10R" = " Kill you" )) %>%
   tbl_summary(
     by = Response,
     include = Item,
-    percent = "row", # Calculates percentages across each question
+    percent = "row", 
     missing = "no"
   ) %>%
   add_overall(last = TRUE, col_label = "**Total N**") %>%
-  modify_header(label ~ "**Survey Item**") %>%
+  modify_header(label ~ "**Survey Item**",all_stat_cols() ~ "**{level}**",
+                stat_1 = "Very unafraid",
+                stat_2 = "Unafraid",
+                stat_3 = "Neither afraid nor unafraid",
+                stat_4 = "Afraid",
+                stat_5 = "Very afraid")  %>%
+  modify_spanning_header(all_stat_cols() ~ "**Response Distribution**", level = 1) %>%
+  modify_spanning_header(c(all_stat_cols()) ~ "**To begin, we want to ask about EMOTIONAL FEAR. How afraid or unafraid are you that the POLICE will do the following things to you WITHOUT GOOD REASON in the next five years?**", level = 2)%>%
   bold_labels()
+
+FEARITEMS %>%
+  as_gt() %>%
+  gt::gtsave(filename = "FEARITEMS.png")
+  
+ftable(SONA_1$FEMALE)
+psych::describe(SONA_1$FEMALE)
+#iv's
+
+#skewness function
+calc_skew <- function(data, variable, ...) {
+  psych::skew(data[[variable]], na.rm = TRUE)
+}
+
+#kurtosi function
+calc_kurtosis <- function(data, variable, ...) {
+  psych::kurtosi(data[[variable]], na.rm = TRUE)
+}
+
+#correlation function
+add_bivariate_cor <- function(data, variable, ...) {
+  # Change method to "spearman" or "kendall" if needed
+  res <- cor.test(data[[variable]], data[["FEARLE"]], method = "pearson")
+  
+  # Return a single-row data frame where column names become table headers
+  data.frame(
+    r = style_sigfig(res$estimate, digits = 2),
+    p.value = style_pvalue(res$p.value)
+  )
+}
+#ttest function
+my_ttestsep <- function(data, variable, ...) {
+  t.test(data[["FEARLE"]] ~ as.factor(data[[variable]]),var.equal=F)%>%
+    broom::tidy() %>%
+    dplyr::mutate(
+      stat = glue::glue("t={style_sigfig(statistic)}, {style_pvalue(p.value, prepend_p = TRUE)}")
+    ) %>%
+    dplyr::pull(stat)
+}
+
+my_ttestpool <- function(data, variable, ...) {
+  t.test(data[["FEARLE"]] ~ as.factor(data[[variable]]),var.equal=T)%>%
+    broom::tidy() %>%
+    dplyr::mutate(
+      stat = glue::glue("t={style_sigfig(statistic)}, {style_pvalue(p.value, prepend_p = TRUE)}")
+    ) %>%
+    dplyr::pull(stat)
+}
+
+levene_p <- function(data, variable, ...) {
+  car::leveneTest(data[["FEARLE"]] ~ as.factor(data[[variable]]))$`Pr(>F)`[1]
+}
+
+
+library(forcats)
+DESCTABLE<-SONA_1%>%
+  mutate(
+    NONWHITE=factor(NONWHITE)%>%
+      fct_recode("0=White"="0","1=Non-White"="1"),
+    FEMALE=factor(FEMALE)%>%
+      fct_recode("0=Male"="0","1=Female"="1"),
+    LEVET_3R=factor(LEVET_3R)%>%
+      fct_recode("0=No"="0","1=Yes"="1")
+  )%>%
+  tbl_summary(
+    include=c(FEARLE,LEEXP, LSC, RR, AGE, NONWHITE, FEMALE, INCOME,LEVET_3R),
+    statistic = list(all_continuous() ~ c("{mean}", 
+                  "{median} ({p25},{p75})","{IQR}", 
+                  "({sd}), ({var})", 
+                  "{min}-{max}"),
+                  all_categorical()~c("{n} ({p}%)")),
+    type=list(c(FEARLE,LEEXP, LSC, RR, AGE,INCOME)~"continuous2"),
+    percent = "row", 
+    missing = "no",
+    digits = list(age = c(1, 1)),
+    label = list(
+      FEARLE ~ "Fear of Law Enforcement",
+      LEEXP~"Negative Experiences with Law Enforcement", 
+      LSC~"Low Self Control", 
+      RR~"Racial Resentment", 
+      AGE~"Age", 
+      NONWHITE~"Race", 
+      FEMALE~"Sex", 
+      INCOME~"Income",
+      LEVET_3R ~ "Close Friend/Family Ever LE Officer")
+  ) %>%
+  add_stat(fns = all_continuous() ~ calc_skew)%>%
+  add_stat(fns=all_continuous()~calc_kurtosis)%>%
+  add_stat(fns=all_continuous()~add_bivariate_cor)%>%
+  add_stat(fns=all_categorical()~my_ttestsep)%>%
+  add_stat(fns=all_categorical()~my_ttestpool)%>%
+  add_stat(fns = all_categorical() ~ levene_p)%>%
+  add_n()%>%
+  modify_header(
+    r ~ "**Correlation (r)**",
+    p.value ~ "**p-value**",
+    add_stat_1 = "**skew**",
+    add_stat_2 = "**kurtosis**",
+    add_stat_3 = "**t(sep. var.),p-value**",
+    add_stat_4 = "**t(pool. var.),p-value**",
+    add_stat_5 = "**levene test p**"
+  )%>%
+  modify_fmt_fun(add_stat_5 ~ label_style_pvalue(digits = 2))%>%
+  modify_spanning_header(c(r,p.value,add_stat_3,add_stat_4,add_stat_5) ~ "**Relationship with Fear of Law Enforcement**")%>%
+  bold_labels()
+
+DESCTABLE %>%
+  as_gt() %>%
+  gt::gtsave(filename = "DESCTABLE.png")
+
+
+```
+
+##Regression models
+```{r}
+library(tidyr)
+library(parameters)
+
+M1<-lm(FEARLE~LEEXP,data=SONA_1)
+
+M2<-lm(FEARLE~LEEXP+LSC+RR,data=SONA_1)
+
+M3<-lm(FEARLE~LEEXP+LSC+RR+AGE+NONWHITE+FEMALE+INCOME+LEVET_3R+LEEXP*NONWHITE,data=SONA_1)
+
+T1<-tbl_regression(M1,
+                   label=list(
+                     LEEXP ~ "Negative Experience with LE"
+                   ))%>%
+  add_glance_table(include = c(nobs,r.squared, adj.r.squared, AIC))
+T2<-tbl_regression(M2,
+                   label=list(
+                     LEEXP ~ "Negative Experience with LE",
+                     LSC ~ "Low Self Control",
+                     RR ~ "Racial Resentment"
+                   ))%>%
+  add_vif%>%
+  add_glance_table(include = c(nobs,r.squared, adj.r.squared, AIC))
+T3<-tbl_regression(M3,
+                   label=list(
+                     LEEXP ~ "Negative Experience with LE",
+                     LSC ~ "Low Self Control",
+                     RR ~ "Racial Resentment",
+                     AGE ~ "Age",
+                     NONWHITE ~ "Non-White",
+                     FEMALE ~ "Female",
+                     INCOME ~ "Income",
+                     LEVET_3R ~ "Friend/Family LE Officer"
+                   ))%>%
+  add_vif%>%
+  add_glance_table(include = c(nobs,r.squared, adj.r.squared, AIC))
+
+REGTABLE<-tbl_merge(
+  tbls=list(T1,T2,T3),
+  tab_spanner = c("**Model 1**","**Model 2**","**Model 3**"))%>%
+   modify_table_body(
+    ~ .x %>% arrange(row_type == "glance_statistic"))
+
+REGTABLE %>%
+  as_gt() %>%
+  gt::gtsave(filename = "REGTABLE.png")
+
 
 ```
