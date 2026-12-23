@@ -1,0 +1,24 @@
+---
+title: "Qualifying Exam"
+author: "A. Graham"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## 
+
+```{r cars}
+summary(cars)
+```
+
+## 
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+
