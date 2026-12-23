@@ -9,16 +9,22 @@ output: pdf_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-## 
+##Bring in Data 
 
-```{r cars}
-summary(cars)
+```{r}
+library(haven)
+SONA_1 <- read_sav("E:/Data10.8.25/Data/F2025 - Survey Research Stats/F2025 - Survey Stats_2026WF.sav")
+
 ```
 
-## 
+## Get packages
 
-```{r pressure, echo=FALSE}
-plot(pressure)
+```{r}
+library(psych)
+library(car)
+library(gtsummary)
+library(shiny)
+
 ```
 
 
